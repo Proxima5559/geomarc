@@ -58,12 +58,8 @@ def test_apply_watermark_validation_errors(tmp_path, kwargs, match_msg):
         apply_watermark(pdf_path, tmp_path / "out.pdf", **kwargs)
 
 
-@patch("geomarc.pdf.watermark.pymupdf.open")
-@patch("geomarc.pdf.watermark.generate_placements")
-@patch("geomarc.pdf.watermark.generate_pattern")
-@patch("geomarc.pdf.watermark.render_pattern")
 def test_apply_watermark_success(
-    mock_render, mock_gen_placements, mock_pymupdf_open, tmp_path
+    tmp_path,
 ):
     mock_page = MagicMock()
     mock_rect = MagicMock()
@@ -74,20 +70,26 @@ def test_apply_watermark_success(
     mock_doc = MagicMock()
     mock_doc.__len__.return_value = 2
     mock_doc.__getitem__.return_value = mock_page
-    mock_pymupdf_open.return_value = mock_doc
-
     mock_placement = MagicMock()
     mock_placement.width = 100.0
     mock_placement.height = 100.0
-    mock_gen_placements.return_value = [mock_placement]
 
     input_pdf = tmp_path / "input.pdf"
     input_pdf.write_bytes(b"%PDF-1.4 dummy")
     output_pdf = tmp_path / "output.pdf"
 
-    apply_watermark(input_pdf, output_pdf, count=5, seed=123)
+    with (
+        patch("geomarc.pdf.watermark.pymupdf.open", return_value=mock_doc) as mock_open,
+        patch(
+            "geomarc.pdf.watermark.generate_placements",
+            return_value=[mock_placement],
+        ),
+        patch("geomarc.pdf.watermark.generate_pattern"),
+        patch("geomarc.pdf.watermark.render_pattern") as mock_render,
+    ):
+        apply_watermark(input_pdf, output_pdf, count=5, seed=123)
 
-    mock_pymupdf_open.assert_called_once_with(input_pdf)
-    mock_render.assert_called()  
+    mock_open.assert_called_once_with(input_pdf)
+    mock_render.assert_called()
     mock_doc.save.assert_called_once()
     mock_doc.close.assert_called_once()

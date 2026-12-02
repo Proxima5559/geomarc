@@ -42,3 +42,4 @@ def test_render_pattern_draws_lines_and_polygons(sample_placement):
     render_pattern(page, pattern, placement=sample_placement, line_width=2.0, opacity=128)
 
     assert page.draw_line.call_count == 1
+    page.draw_polyline.assert_called_once()
